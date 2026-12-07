@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ArcFlow — Gasless Multichain USDC &amp; CCTP V2 Treasury Router</title>
+  <link rel="stylesheet" href="/app.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <circle cx="16" cy="16" r="14" stroke="currentColor" stroke-width="2.2" />
+            <path d="M9 19.5C11.5 13 15 10.5 23 11.5" stroke="#00D395" stroke-width="2.4" stroke-linecap="round" />
+            <path d="M18.5 8.5L23.5 11.5L19.5 15.8" stroke="#00D395" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            <text x="16" y="23.5" text-anchor="middle" fill="currentColor" font-size="8.5" font-weight="700" font-family="system-ui">$</text>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">
+            <span>ArcFlow</span>
+            <span class="badge badge-accent">CCTP V2</span>
+            <span class="badge badge-outline">EIP-2612 + Paymaster</span>
+          </div>
+          <p class="brand-sub">Gasless Multichain USDC Payment &amp; Treasury Router</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="health-pill" id="healthPill">
+          <span class="dot"></span>
+          <span id="healthText">Connecting API...</span>
+        </div>
+        <button class="btn btn-ghost" id="themeToggle" type="button" aria-label="Toggle dark or light theme">
+          <span id="themeIcon">☀️</span>
+          <span id="themeLabel">Light</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="hero-metrics" aria-label="Protocol overview">
+      <div class="metric-card">
+        <span class="metric-label">Supported CCTP V2 Domains</span>
+        <strong class="metric-value" id="metricChains">5 Chains</strong>
+        <span class="metric-hint">ETH (0) · OP (2) · ARB (3) · BASE (6) · MATIC (7)</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Fast Transfer Attestation</span>
+        <strong class="metric-value">~12–20s</strong>
+        <span class="metric-hint">minFinalityThreshold = 1000</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Gas Sponsorship Model</span>
+        <strong class="metric-value">0 Native Gas</strong>
+        <span class="metric-hint">EIP-2612 Permit + USDC Paymaster</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Simulated Relays</span>
+        <strong class="metric-value" id="metricRelayCount">2</strong>
+        <span class="metric-hint">Live Iris V2 &amp; Payroll Receipts</span>
+      </div>
+    </section>
+
+    <main class="main-grid">
+      <!-- Left: Interactive Router Workspace -->
+      <section class="panel workspace-panel">
+        <div class="tab-bar" role="tablist">
+          <button class="tab-btn active" data-tab="bridge" role="tab" aria-selected="true" type="button">
+            CCTP V2 Bridge Router
+          </button>
+          <button class="tab-btn" data-tab="batch" role="tab" aria-selected="false" type="button">
+            Batch USDC Payroll
+          </button>
+        </div>
+
+        <!-- Tab 1: CCTP V2 Bridge -->
+        <div class="tab-content active" id="tab-bridge">
+          <div class="chain-row">
+            <div class="field">
+              <label for="sourceChain">Source Chain</label>
+              <select id="sourceChain"></select>
+              <span class="field-meta" id="sourceDomainMeta">Domain 6 · Chain ID 8453</span>
+            </div>
+
+            <button class="swap-btn" id="swapChainsBtn" type="button" title="Swap source and destination chains">
+              ⇄
+            </button>
+
+            <div class="field">
+              <label for="destChain">Destination Chain</label>
+              <select id="destChain"></select>
+              <span class="field-meta" id="destDomainMeta">Domain 3 · Chain ID 42161</span>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="field">
+              <div class="label-row">
+                <label for="bridgeAmount">USDC Amount</label>
+                <div class="quick-chips">
+                  <button type="button" class="chip" data-amount="100">100</button>
+                  <button type="button" class="chip" data-amount="1000">1,000</button>
+                  <button type="button" class="chip" data-amount="5000">5,000</button>
+                  <button type="button" class="chip" data-amount="25000">25,000</button>
+                </div>
+              </div>
+              <input id="bridgeAmount" type="text" value="1000" inputmode="decimal" placeholder="1000.00" />
+            </div>
+
+            <div class="field">
+              <label>CCTP V2 Finality Mode</label>
+              <div class="segmented" id="finalitySegmented">
+                <button type="button" class="seg-btn active" data-finality="fast">
+                  Fast (~14s)
+                </button>
+                <button type="button" class="seg-btn" data-finality="standard">
+                  Standard (0 fee)
+                </button>
+              </div>
+              <span class="field-meta" id="finalityMeta">minFinalityThreshold: 1000 (CCTP V2 Fast Transfer)</span>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="field">
+              <label for="bridgeSender">Treasury Sender (EOA / Safe)</label>
+              <input id="bridgeSender" type="text" value="0x71C7656EC7ab88b098defB751B7401B5f6d8976F" spellcheck="false" />
+            </div>
+            <div class="field">
+              <label for="bridgeRecipient">Destination Mint Recipient</label>
+              <input id="bridgeRecipient" type="text" value="0x8626f6940E2eb28930eFb4CeF49B2d1F2C9C1199" spellcheck="false" />
+            </div>
+          </div>
+
+          <!-- Gasless Mode Toggle -->
+          <div class="gasless-card">
+            <div class="gasless-info">
+              <div class="gasless-title">
+                <span>Gasless Mode (Pay gas in USDC via EIP-2612 + Paymaster)</span>
+                <span class="badge badge-success" id="gaslessStatusBadge">ACTIVE</span>
+              </div>
+              <p class="gasless-desc">
+                Sign an off-chain EIP-2612 USDC permit &amp; ArcFlowIntent. Relayer/ERC-4337 Paymaster sponsors native ETH/POL gas and deducts a bounded USDC fee.
+              </p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="gaslessToggle" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <!-- Quote Breakdown -->
+          <div class="quote-box" id="quoteBox">
+            <div class="quote-header">
+              <span>CCTP V2 Route &amp; Fee Breakdown</span>
+              <span class="mono" id="quoteRouteLabel">Base (6) → Arbitrum One (3)</span>
+            </div>
+            <div class="quote-grid">
+              <div class="quote-item">
+                <span>Burn Amount</span>
+                <strong id="qBurnAmount">1,000 USDC</strong>
+              </div>
+              <div class="quote-item">
+                <span>Attestation ETA</span>
+                <strong id="qEta">14s</strong>
+              </div>
+              <div class="quote-item">
+                <span>CCTP V2 Max Fee</span>
+                <strong id="qCctpFee">0.1 USDC</strong>
+              </div>
+              <div class="quote-item">
+                <span>Paymaster Gas Fee</span>
+                <strong id="qGasFee">0.06 USDC</strong>
+              </div>
+              <div class="quote-item">
+                <span>Native Gas Saved</span>
+                <strong class="text-success" id="qGasSaved">$0.04 ETH</strong>
+              </div>
+              <div class="quote-item">
+                <span>Estimated Receive</span>
+                <strong class="text-accent" id="qReceive">999.9 USDC</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button type="button" class="btn btn-secondary" id="buildBridgeBtn">
+              Build Calldata &amp; EIP-2612 Permit
+            </button>
+            <button type="button" class="btn btn-primary" id="simulateBridgeBtn">
+              Simulate Gasless CCTP V2 Relay
+            </button>
+          </div>
+        </div>
+
+        <!-- Tab 2: Batch USDC Payroll -->
+        <div class="tab-content" id="tab-batch">
+          <div class="two-col">
+            <div class="field">
+              <label for="batchChain">Settlement Chain</label>
+              <select id="batchChain"></select>
+            </div>
+            <div class="field">
+              <label for="batchSender">Payroll Treasury Sender</label>
+              <input id="batchSender" type="text" value="0x71C7656EC7ab88b098defB751B7401B5f6d8976F" spellcheck="false" />
+            </div>
+          </div>
+
+          <div class="batch-header">
+            <div>
+              <h3>Recipients (<span id="batchCount">3</span> / 200 max)</h3>
+              <p class="muted">Single atomic <code>disperseUSDC</code> / <code>permitAndDisperseUSDC</code> call.</p>
+            </div>
+            <div class="batch-tools">
+              <button type="button" class="btn btn-ghost btn-sm" id="addRecipientBtn">+ Add Recipient</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="loadSampleBatchBtn">Reset Sample</button>
+            </div>
+          </div>
+
+          <div class="recipient-list" id="recipientList"></div>
+
+          <div class="gasless-card">
+            <div class="gasless-info">
+              <div class="gasless-title">
+                <span>Gasless Batch Payroll Sponsorship</span>
+                <span class="badge badge-success" id="batchGaslessBadge">ACTIVE</span>
+              </div>
+              <p class="gasless-desc">
+                One EIP-2612 permit signature authorizes total payroll + relayer reimbursement fee.
+              </p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="batchGaslessToggle" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="quote-box">
+            <div class="quote-grid three-up">
+              <div class="quote-item">
+                <span>Total Payroll</span>
+                <strong id="bTotalUsdc">4,250 USDC</strong>
+              </div>
+              <div class="quote-item">
+                <span>Paymaster Fee</span>
+                <strong id="bFeeUsdc">0.06 USDC</strong>
+              </div>
+              <div class="quote-item">
+                <span>Total Treasury Debit</span>
+                <strong class="text-accent" id="bDebitUsdc">4,250.06 USDC</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button type="button" class="btn btn-secondary" id="buildBatchBtn">
+              Build Batch Calldata
+            </button>
+            <button type="button" class="btn btn-primary" id="simulateBatchBtn">
+              Simulate Gasless Batch Payout
+            </button>
+          </div>
+        </div>
+
+        <div class="status-banner" id="actionBanner" hidden></div>
+      </section>
+
+      <!-- Right: Live Attestation Tracker, Payload Inspector & Receipts -->
+      <section class="side-column">
+        <!-- Live Simulation Stepper -->
+        <div class="panel" id="relayProgressPanel">
+          <div class="panel-head">
+            <h2>Live Relay &amp; Attestation Pipeline</h2>
+            <span class="badge badge-outline" id="pipelineStateBadge">READY</span>
+          </div>
+          <div class="pipeline-steps" id="pipelineSteps">
+            <div class="pipe-step" data-step="1">
+              <span class="pipe-num">1</span>
+              <div>
+                <strong>EIP-2612 Permit + Intent</strong>
+                <p>Off-chain USDC spending approval (0 native gas)</p>
+              </div>
+            </div>
+            <div class="pipe-step" data-step="2">
+              <span class="pipe-num">2</span>
+              <div>
+                <strong>ArcFlowRouter Execution</strong>
+                <p>Fee-on-transfer check + USDC burn / batch disperse</p>
+              </div>
+            </div>
+            <div class="pipe-step" data-step="3">
+              <span class="pipe-num">3</span>
+              <div>
+                <strong>Circle Iris V2 Attestation &amp; Mint</strong>
+                <p>Domain message attested and minted on destination</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Payload Inspector -->
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Transaction &amp; Permit Inspector</h2>
+            <div class="mini-tabs" id="inspectorTabs">
+              <button type="button" class="mini-tab active" data-view="calldata">Calldata</button>
+              <button type="button" class="mini-tab" data-view="permit">EIP-2612</button>
+              <button type="button" class="mini-tab" data-view="cctp">CCTP V2 / Paymaster</button>
+            </div>
+          </div>
+          <pre class="code-box" id="inspectorOutput">Click "Build Calldata &amp; EIP-2612 Permit" or "Build Batch Calldata" to inspect exact ABI calldata and EIP-712 digests.</pre>
+        </div>
+
+        <!-- Receipts History -->
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Relay &amp; Treasury Receipts</h2>
+            <button type="button" class="btn btn-ghost btn-sm" id="refreshHistoryBtn">Refresh</button>
+          </div>
+          <div class="receipt-list" id="receiptList"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+  "name": "arcflow-usdc-mvp",
+  "version": "1.0.0",
+  "description": "ArcFlow — Gasless Multichain USDC Payment & Circle CCTP V2 Treasury Router (Circle Developer Bounties)",
+  "type": "module",
+  "main": "backend/server.mjs",
+  "scripts": {
+    "start": "node backend/server.mjs",
+    "test": "node --test tests/arcflow.test.mjs",
+    "test:watch": "node --test --watch tests/arcflow.test.mjs"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "keywords": [
+    "circle",
+    "usdc",
+    "cctp-v2",
+    "eip-2612",
+    "erc-4337",
+    "paymaster",
+    "gasless",
+    "treasury"
+  ],
+  "license": "MIT"
+}
